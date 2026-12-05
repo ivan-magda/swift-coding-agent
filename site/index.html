@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <meta name="author" content="Ivan Magda">
+  <title>Swift Coding Agent by Ivan Magda</title>
+  <meta name="description" content="Build a command-line coding agent in Swift with Ivan Magda. Nine chapters cover the agent loop, file editing, subagents and background jobs.">
+  <link rel="canonical" href="https://swift-coding-agent.ivanmagda.dev/">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="preload" href="./fonts/barlow-condensed-bold.3787a5a419.woff2" as="font" type="font/woff2" crossorigin>
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Swift Coding Agent">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Swift Coding Agent by Ivan Magda">
+  <meta property="og:description" content="Build a command-line coding agent in Swift with Ivan Magda. Nine chapters cover the agent loop, file editing, subagents and background jobs.">
+  <meta property="og:url" content="https://swift-coding-agent.ivanmagda.dev/">
+  <meta property="og:image" content="https://swift-coding-agent.ivanmagda.dev/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Swift Coding Agent by Ivan Magda">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Swift Coding Agent by Ivan Magda">
+  <meta name="twitter:description" content="Build a command-line coding agent in Swift with Ivan Magda. Nine chapters cover the agent loop, file editing, subagents and background jobs.">
+  <meta name="twitter:image" content="https://swift-coding-agent.ivanmagda.dev/social.png">
+  <meta name="twitter:image:alt" content="Swift Coding Agent by Ivan Magda">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Swift Coding Agent",
+    "url": "https://swift-coding-agent.ivanmagda.dev/",
+    "inLanguage": "en",
+    "author": { "@type": "Person", "name": "Ivan Magda", "url": "https://ivanmagda.dev/" },
+    "mainEntity": {
+      "@type": ["CreativeWorkSeries", "LearningResource"],
+      "name": "Swift Coding Agent",
+      "url": "https://ivanmagda.dev/series/swift-coding-agent/",
+      "learningResourceType": "Tutorial series",
+      "about": {
+        "@type": "SoftwareSourceCode",
+        "name": "Swift Coding Agent",
+        "programmingLanguage": "Swift",
+        "codeRepository": "https://github.com/ivan-magda/swift-coding-agent"
+      }
+    }
+  }
+  </script>
+
+  <style>
+    @font-face {
+      font-family: "Barlow Condensed";
+      src: url("./fonts/barlow-condensed-bold.3787a5a419.woff2") format("woff2");
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "DM Sans";
+      src: url("./fonts/dm-sans.9fea608a94.woff2") format("woff2");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "IBM Plex Mono";
+      src: url("./fonts/ibm-plex-mono.7ced534207.woff2") format("woff2");
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #fff;
+      --ink: #111;
+      --muted: #535353;
+      --rule: #d3d3d3;
+      --code: #f3f3f3;
+      --swift-orange: #f05138;
+      --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, monospace;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-text-size-adjust: 100%;
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p, figure, pre { margin: 0; }
+    code { font-family: var(--mono); font-size: .9em; }
+    a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: .33em;
+    }
+    a:hover { text-decoration-thickness: 2px; }
+    a, summary { touch-action: manipulation; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    ::selection { color: var(--paper); background: var(--ink); }
+    .cover ::selection { color: var(--ink); background: var(--paper); }
+    .skip {
+      position: absolute;
+      top: .5rem;
+      left: .5rem;
+      z-index: 1;
+      padding: .65rem .9rem;
+      background: var(--paper);
+      transform: translateY(-160%);
+    }
+    .skip:focus { transform: none; }
+
+    /* Book cover and facing page */
+    .spread {
+      display: grid;
+      grid-template-columns: minmax(18rem, .73fr) minmax(0, 1fr);
+      min-height: 100vh;
+      background: var(--ink);
+    }
+    .cover {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(30px, 3.9vw, 72px);
+      display: flex;
+      flex-direction: column;
+      color: var(--paper);
+    }
+    .cover-body { margin-block: auto; padding-block: 2.2rem 2.6rem; }
+    h1 {
+      font: 700 clamp(5.25rem, min(9.35vw, 14vh), 10.7rem)/.82 var(--display);
+      letter-spacing: -.023em;
+      text-transform: uppercase;
+    }
+    h1 span { display: block; }
+    h1 span:first-child { color: var(--swift-orange); }
+    .byline {
+      margin: 1.65rem 0 0 .11rem;
+      font: 400 clamp(.82rem, 1.1vw, 1rem)/1.3 var(--mono);
+    }
+    .intro {
+      max-width: 33ch;
+      margin-top: clamp(1.4rem, 3.3vh, 3.3rem);
+      color: #e4e4e4;
+      font-size: clamp(.99rem, 1.3vw, 1.25rem);
+      line-height: 1.48;
+      letter-spacing: -.014em;
+    }
+    .cover-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 1.6rem;
+      margin-top: 1.1rem;
+    }
+    .cover-nav a, .read-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .4em;
+      min-height: 44px;
+    }
+    .cover-nav a { font-size: .91rem; }
+    .cover-foot, footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid;
+      font: 400 .75rem/1.5 var(--mono);
+    }
+    .cover-foot { border-color: #676767; }
+    .cover-foot a { padding-block: .4rem; }
+    main { min-width: 0; background: var(--paper); }
+    .reader {
+      max-width: 59rem;
+      margin-inline: auto;
+      padding: clamp(33px, 4vw, 76px) clamp(27px, 4.5vw, 86px) 28px;
+    }
+
+    /* Chapter index */
+    h2 {
+      font: 700 clamp(3.2rem, 4.7vw, 5.2rem)/1.03 var(--display);
+      letter-spacing: -.02em;
+    }
+    .group {
+      margin-top: 1.6rem;
+      padding: .8rem 0 .55rem;
+      border-bottom: 1px solid var(--ink);
+      color: var(--muted);
+      font: 400 .68rem/1.5 var(--mono);
+      letter-spacing: .095em;
+      text-transform: uppercase;
+    }
+    details + .group { margin-top: 1.9rem; }
+    details { border-bottom: 1px solid var(--rule); }
+    summary {
+      display: flex;
+      align-items: center;
+      gap: .9rem;
+      min-height: 60px;
+      padding: .65rem .16rem .65rem 0;
+      cursor: pointer;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .number {
+      flex: 0 0 1.6rem;
+      color: var(--muted);
+      font: 400 .74rem/1.3 var(--mono);
+    }
+    .name {
+      font-size: clamp(1.12rem, 1.55vw, 1.75rem);
+      line-height: 1.17;
+      font-weight: 600;
+      letter-spacing: -.033em;
+    }
+    .leader {
+      flex: 1;
+      min-width: .4rem;
+      height: 2px;
+      margin-top: .54em;
+      background: radial-gradient(circle, #a0a0a0 .75px, transparent .9px) repeat-x 0 0 / 5px 2px;
+    }
+    summary::after {
+      content: "";
+      flex: 0 0 .7rem;
+      height: .7rem;
+      color: var(--muted);
+      background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+                  linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+    }
+    details[open] > summary::after { background-size: 100% 1px, 0 0; color: var(--ink); }
+    details[open] .name { font-weight: 700; }
+    details[open] .number {
+      padding-block: 2px;
+      text-align: center;
+      color: var(--ink);
+      background: var(--swift-orange);
+    }
+    summary:hover .name { text-decoration: underline; text-underline-offset: .15em; text-decoration-thickness: 1px; }
+    .passage { padding: .03rem .1rem .85rem 2.5rem; scroll-margin-top: 4.75rem; }
+    .passage p {
+      max-width: 54ch;
+      font-size: clamp(.94rem, 1.12vw, 1.08rem);
+      line-height: 1.47;
+      letter-spacing: -.008em;
+    }
+    figure {
+      margin: 1rem 0 .46rem;
+      background: var(--code);
+      border-left: 2px solid #777;
+    }
+    figcaption {
+      padding: .62rem .85rem .55rem;
+      border-bottom: 1px solid #ccc;
+      color: var(--muted);
+      font: 400 .64rem/1.45 var(--mono);
+    }
+    figure pre {
+      padding: .75rem .85rem .9rem;
+      font: 400 clamp(.8125rem, .88vw, .86rem)/1.65 var(--mono);
+      white-space: normal;
+    }
+    pre code { font: inherit; }
+    code [data-line] {
+      position: relative;
+      display: block;
+      min-height: 1.65em;
+      padding-left: 4.5ch;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    code [data-line]::before {
+      content: attr(data-line) / "";
+      position: absolute;
+      left: 0;
+      width: 3ch;
+      text-align: right;
+      color: #686868;
+    }
+    .string { color: #444; }
+    .read-link { font-size: .82rem; }
+
+    /* Rationale and local setup */
+    .why, .setup { padding-top: 3.25rem; scroll-margin-top: 1rem; }
+    .why h2, .setup h2 { margin-bottom: .95rem; font-size: clamp(2.6rem, 3.4vw, 3.7rem); }
+    .why h3 { margin: 1.5rem 0 .35rem; font-size: 1.05rem; font-weight: 650; }
+    .why p { max-width: 54ch; color: var(--muted); line-height: 1.55; }
+    .why p + p { margin-top: .75rem; }
+    .setup p { color: var(--muted); font-size: .96rem; line-height: 1.52; }
+    .setup pre {
+      margin: .8rem 0;
+      padding: .88rem 1rem;
+      background: var(--code);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 400 .8125rem/1.65 var(--mono);
+    }
+    .setup p code { font-size: .8125rem; }
+    footer { margin-top: 2.5rem; border-color: var(--rule); color: var(--muted); font-size: .69rem; }
+
+    @media (max-height: 670px) { .cover { position: static; } }
+    @media (max-width: 760px) {
+      .spread { display: block; }
+      .cover {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        column-gap: .6rem;
+        min-height: 0;
+        padding: 23px clamp(19px, 5.3vw, 40px) 17px;
+      }
+      .cover-body { display: contents; }
+      h1, .byline, .intro { grid-column: 1 / -1; }
+      h1 { font-size: clamp(2rem, 11.6vw, 5.2rem); line-height: .94; letter-spacing: -.025em; }
+      h1 span { display: inline; }
+      .byline { margin: .55rem 0 0 .05rem; font-size: .79rem; }
+      .intro { max-width: 46ch; margin-top: .95rem; font-size: .96rem; line-height: 1.4; }
+      .cover-nav { margin-top: .28rem; column-gap: 1.25rem; }
+      .cover-nav a { font-size: .83rem; }
+      .cover-foot { padding: 0; border: 0; }
+      .cover-foot a { display: inline-flex; align-items: center; min-height: 44px; }
+      .cover-foot > span { display: none; }
+      .reader { padding: 25px clamp(19px, 5.3vw, 40px) 23px; }
+      h2 { font-size: 2.8rem; }
+      .group { margin-top: .85rem; padding-top: .5rem; }
+      details + .group { margin-top: 1.2rem; }
+      summary { min-height: 52px; gap: .55rem; }
+      .number { flex-basis: 1.55rem; font-size: .68rem; }
+      .name { font-size: 1.13rem; }
+      .passage { padding-left: 0; }
+      .passage p { font-size: .95rem; }
+      figure { margin-top: .85rem; }
+    }
+    @media (forced-colors: active) {
+      summary::after { content: "+" / ""; background: none; font: 1em/1 var(--mono); }
+      details[open] > summary::after { content: "−" / ""; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contents">Skip to contents</a>
+  <div class="spread">
+    <header class="cover">
+      <div class="cover-body">
+        <h1><span>Swift</span> <span>Coding</span> <span>Agent</span></h1>
+        <p class="byline">By Ivan Magda</p>
+        <p class="intro">Rebuild a Claude Code–style CLI in Swift. In nine chapters, you’ll go from a shell tool to an agent that edits files and runs jobs in the background.</p>
+        <nav class="cover-nav" aria-label="Project links">
+          <a href="https://ivanmagda.dev/series/swift-coding-agent/" target="_blank" rel="noopener">Read the series <span aria-hidden="true">↗</span></a>
+          <a href="#setup">Run locally <span aria-hidden="true">↓</span></a>
+        </nav>
+      </div>
+      <div class="cover-foot">
+        <span>Open-source learning project</span>
+        <a href="https://github.com/ivan-magda/swift-coding-agent" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main id="contents" tabindex="-1">
+      <div class="reader">
+        <h2>Contents</h2>
+
+        <h3 class="group">Core loop</h3>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">00</span>
+            <span class="name">Bootstrapping the project</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-00">
+            <p>Set up a Swift package with an <code>agent</code> executable and a <code>Core</code> library. Add AsyncHTTPClient for the API calls you’ll make in the next chapter, then build the CLI and run its first test.</p>
+            <figure>
+              <figcaption>Package.swift</figcaption>
+              <pre><code><span data-line="9">products: [</span>
+<span data-line="10">    .executable(name: <span class="string">"agent"</span>, targets: [<span class="string">"cli"</span>]),</span>
+<span data-line="11">    .library(name: <span class="string">"Core"</span>, targets: [<span class="string">"Core"</span>])</span>
+<span data-line="12">],</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s00-bootstrapping-the-project/" target="_blank" rel="noopener" aria-label="Read chapter 00, Bootstrapping the project">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">01</span>
+            <span class="name">The agent loop</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-01">
+            <p>Connect Claude to a shell so it can carry out a request. The CLI runs the commands Claude asks for and sends back the output until Claude returns an answer.</p>
+            <figure>
+              <figcaption>Agent.swift</figcaption>
+              <pre><code><span data-line="47"><b>guard</b> response.stopReason == .toolUse <b>else</b> {</span>
+<span data-line="48">  <b>return</b> response.content.textContent</span>
+<span data-line="49">}</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s01-the-agent-loop/" target="_blank" rel="noopener" aria-label="Read chapter 01, The agent loop">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">02</span>
+            <span class="name">Tool dispatch</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-02">
+            <p>Give the agent tools for reading, writing and editing files. A dictionary routes each call to a Swift handler, which checks the file path before it reads or changes anything.</p>
+            <figure>
+              <figcaption>Agent.swift</figcaption>
+              <pre><code><span data-line="171"><b>let</b> handlers = [</span>
+<span data-line="172">  <span class="string">"bash"</span>: executeBash,</span>
+<span data-line="173">  <span class="string">"read_file"</span>: executeReadFile,</span>
+<span data-line="174">  <span class="string">"write_file"</span>: executeWriteFile,</span>
+<span data-line="175">  <span class="string">"edit_file"</span>: executeEditFile</span>
+<span data-line="176">]</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s02-tool-dispatch/" target="_blank" rel="noopener" aria-label="Read chapter 02, Tool dispatch">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">03</span>
+            <span class="name">Self-managed task tracking</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-03">
+            <p>Give the agent a checklist it can write and revise during a long refactor. The CLI validates each update and sends a reminder if the agent goes several turns without revisiting unfinished work.</p>
+            <figure>
+              <figcaption>Agent.swift</figcaption>
+              <pre><code><span data-line="83">turnsWithoutTodo = didUseTodo ? 0 : turnsWithoutTodo + 1</span>
+<span data-line="84"><b>if</b> turnsWithoutTodo &gt;= Self.todoReminderThreshold &amp;&amp; todoManager.hasOpenItems() {</span>
+<span data-line="85">  results.append(.text(<span class="string">"Update your todos."</span>))</span>
+<span data-line="86">}</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s03-self-managed-task-tracking/" target="_blank" rel="noopener" aria-label="Read chapter 03, Self-managed task tracking">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <h3 class="group">Product mechanics</h3>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">04</span>
+            <span class="name">Subagents</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-04">
+            <p>Delegate a question to a subagent that runs the same loop with a fresh conversation and fewer tools. The parent gets the answer while the intermediate file reads and shell output stay in the child’s conversation.</p>
+            <figure>
+              <figcaption>Agent.swift</figcaption>
+              <pre><code><span data-line="378"><b>let</b> result = <b>try</b> <b>await</b> agentLoop(</span>
+<span data-line="379">  initialMessages: [Message.user(prompt)],</span>
+<span data-line="380">  config: .subagent</span>
+<span data-line="381">)</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s04-subagents/" target="_blank" rel="noopener" aria-label="Read chapter 04, Subagents">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">05</span>
+            <span class="name">Skill loading</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-05">
+            <p>Teach the agent project conventions with <code>SKILL.md</code> files. It sees short skill descriptions in its system prompt and can ask for the full instructions when it needs them.</p>
+            <figure>
+              <figcaption>Agent.swift</figcaption>
+              <pre><code><span data-line="456"><b>guard</b> <b>let</b> name = input[<span class="string">"name"</span>]?.stringValue <b>else</b> {</span>
+<span data-line="457">  <b>return</b> .failure(.missingParameter(<span class="string">"name"</span>))</span>
+<span data-line="458">}</span>
+<span data-line="459"><b>return</b> .success(skillLoader.content(for: name))</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s05-skill-loading/" target="_blank" rel="noopener" aria-label="Read chapter 05, Skill loading">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">06</span>
+            <span class="name">Context compaction</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-06">
+            <p>Keep long sessions within the context window by trimming old tool output and summarizing the conversation. The CLI requests a summary when the history grows too large, and the model can request one earlier with <code>compact</code>.</p>
+            <figure>
+              <figcaption>ContextCompactor.swift</figcaption>
+              <pre><code><span data-line="39"><b>let</b> replacement = ContentBlock.toolResult(</span>
+<span data-line="40">  toolUseId: toolUseId,</span>
+<span data-line="41">  content: <span class="string">"[Previous: used \(toolName)]"</span>,</span>
+<span data-line="42">  isError: isError</span>
+<span data-line="43">)</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s06-context-compaction/" target="_blank" rel="noopener" aria-label="Read chapter 06, Context compaction">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">07</span>
+            <span class="name">Task system</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-07">
+            <p>Store tasks and their dependencies in JSON files so a plan survives context compaction and restarts. As tasks finish, the agent can see which ones are ready to start and which are still blocked.</p>
+            <figure>
+              <figcaption>TaskManager.swift</figcaption>
+              <pre><code><span data-line="99"><b>try</b> applyBlockedBy(addBlockedBy, to: &amp;task)</span>
+<span data-line="100"><b>try</b> applyBlocks(addBlocks, to: &amp;task)</span>
+<span data-line="101"><b>let</b> json = <b>try</b> saveAndSerialize(task)</span>
+<span data-line="102"></span>
+<span data-line="103"><b>if</b> task.status == .completed {</span>
+<span data-line="104">  removeCompletedDependency(for: task.id)</span>
+<span data-line="105">}</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s07-task-system/" target="_blank" rel="noopener" aria-label="Read chapter 07, Task system">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <details name="chapters">
+          <summary>
+            <span class="number">08</span>
+            <span class="name">Background tasks</span>
+            <span class="leader" aria-hidden="true"></span>
+          </summary>
+          <div class="passage" id="chapter-08">
+            <p>Run a build or test suite in the background while the agent works on something else. A Swift actor tracks the jobs and queues their results for the main loop.</p>
+            <figure>
+              <figcaption>BackgroundManager.swift</figcaption>
+              <pre><code><span data-line="96"><b>public</b> <b>func</b> drainNotifications() -&gt; [BackgroundNotification] {</span>
+<span data-line="97">  <b>let</b> result = notifications</span>
+<span data-line="98">  notifications.removeAll()</span>
+<span data-line="99">  <b>return</b> result</span>
+<span data-line="100">}</span></code></pre>
+            </figure>
+            <a class="read-link" href="https://ivanmagda.dev/posts/s08-background-tasks/" target="_blank" rel="noopener" aria-label="Read chapter 08, Background tasks">Read chapter <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+
+        <section id="why-build-your-own" class="why" aria-labelledby="why-title">
+          <h2 id="why-title">Why build your own?</h2>
+          <h3>Understand the internals</h3>
+          <p>Most developers use coding agents as black boxes. You type a prompt, the agent does something, and you hope it worked. You have no idea what happened in between.</p>
+          <p>Building your own agent, even a basic one, changes that completely. You see how the agent loop works, how the model decides which tools to call, and how context is managed across a conversation.</p>
+          <h3>Learn Swift concurrency</h3>
+          <p>Async/await, actors, and structured concurrency are best learned by building something real. This project uses them throughout.</p>
+          <h3>Get a useful tool</h3>
+          <p>The result is a working CLI agent you can use on your own projects. It is simpler than Claude Code, but it does the core job: read code, edit files, and run commands.</p>
+        </section>
+
+        <section id="setup" class="setup">
+          <h2>Run it locally</h2>
+          <p>You’ll need Swift 6.2 or later. Clone the repo and copy the sample configuration to <code>.env</code>.</p>
+          <pre><code>git clone https://github.com/ivan-magda/swift-coding-agent.git
+cd swift-coding-agent
+cp .env.example .env</code></pre>
+          <p>Add your <code>ANTHROPIC_API_KEY</code> and <code>MODEL_ID</code> to <code>.env</code>, then start the CLI.</p>
+          <pre><code>swift run agent</code></pre>
+          <a href="https://github.com/ivan-magda/swift-coding-agent#getting-started" class="read-link" target="_blank" rel="noopener">Project README <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <footer>
+          <span>Ivan Magda</span>
+          <a href="#contents">Back to contents <span aria-hidden="true">↑</span></a>
+        </footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

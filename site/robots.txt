@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://swift-coding-agent.ivanmagda.dev/sitemap.xml

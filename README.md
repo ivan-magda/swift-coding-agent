@@ -10,7 +10,7 @@ A 9-part learning series covers the build on [ivanmagda.dev](https://ivanmagda.d
 
 [Start the series →](https://ivanmagda.dev/posts/s00-bootstrapping-the-project)
 
-If you’re looking for an assistant you can run on your own machine and use from Telegram, see my separate project, [Swift Claw](https://github.com/ivan-magda/swift-claw).
+My other project, [Swift Claw](https://github.com/ivan-magda/swift-claw), is an always-on personal AI assistant that runs on your own machine as a single Swift binary.
 
 ## Why This Exists
 

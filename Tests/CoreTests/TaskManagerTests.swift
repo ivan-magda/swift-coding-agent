@@ -219,6 +219,34 @@ struct TaskManagerDependencyTests {
       try manager.update(taskId: 1, addBlocks: [1])
     }
   }
+
+  // Catches validating IDs inside the apply loops: task 2 would get its
+  // reciprocal link saved before the update hits the bad ID and throws.
+  @Test(arguments: [
+    ([], [2, 99], TaskManager.TaskError.taskNotFound(99)),
+    ([2], [99], TaskManager.TaskError.taskNotFound(99)),
+    ([2], [1], TaskManager.TaskError.selfReferentialDependency(1))
+  ])
+  func rejectedDependencyUpdateChangesNoTask(
+    addBlockedBy: [Int],
+    addBlocks: [Int],
+    expectedError: TaskManager.TaskError
+  ) throws {
+    let (manager, dir) = makeTempTaskManager()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+
+    _ = try manager.create(subject: "Task 1")
+    _ = try manager.create(subject: "Task 2")
+
+    #expect(throws: expectedError) {
+      try manager.update(taskId: 1, addBlockedBy: addBlockedBy, addBlocks: addBlocks)
+    }
+
+    let task1 = try decodeTask(try manager.get(taskId: 1))
+    let task2 = try decodeTask(try manager.get(taskId: 2))
+    #expect(task1 == AgentTask(id: 1, subject: "Task 1"))
+    #expect(task2 == AgentTask(id: 2, subject: "Task 2"))
+  }
 }
 
 // MARK: - Persistence

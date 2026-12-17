@@ -96,8 +96,17 @@ public final class TaskManager {
       task.status = newStatus
     }
 
-    try applyBlockedBy(addBlockedBy, to: &task)
-    try applyBlocks(addBlocks, to: &task)
+    let dependencyIds = addBlockedBy + addBlocks
+    if dependencyIds.contains(taskId) {
+      throw TaskError.selfReferentialDependency(taskId)
+    }
+    // Load every dependency before any write, so a rejected update changes no task.
+    for dependencyId in dependencyIds {
+      _ = try load(dependencyId)
+    }
+
+    applyBlockedBy(addBlockedBy, to: &task)
+    applyBlocks(addBlocks, to: &task)
     let json = try saveAndSerialize(task)
 
     if task.status == .completed {
@@ -107,11 +116,7 @@ public final class TaskManager {
     return json
   }
 
-  private func applyBlockedBy(_ ids: [Int], to task: inout AgentTask) throws {
-    for blockerId in ids where blockerId == task.id {
-      throw TaskError.selfReferentialDependency(task.id)
-    }
-
+  private func applyBlockedBy(_ ids: [Int], to task: inout AgentTask) {
     for blockerId in ids {
       if !task.blockedBy.contains(blockerId) {
         task.blockedBy.append(blockerId)
@@ -129,11 +134,7 @@ public final class TaskManager {
     }
   }
 
-  private func applyBlocks(_ ids: [Int], to task: inout AgentTask) throws {
-    for dependentId in ids where dependentId == task.id {
-      throw TaskError.selfReferentialDependency(task.id)
-    }
-
+  private func applyBlocks(_ ids: [Int], to task: inout AgentTask) {
     for dependentId in ids {
       if !task.blocks.contains(dependentId) {
         task.blocks.append(dependentId)

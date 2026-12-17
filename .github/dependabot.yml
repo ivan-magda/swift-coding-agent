@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: swift
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Let a new release settle before it is proposed; security updates skip the wait.
+    cooldown:
+      default-days: 21
+      semver-major-days: 30
+      semver-minor-days: 21
+      semver-patch-days: 14
+    groups:
+      # Major versions still come one per pull request.
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 21
+    groups:
+      actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]

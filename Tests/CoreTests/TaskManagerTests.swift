@@ -223,6 +223,7 @@ struct TaskManagerDependencyTests {
   // Catches validating IDs inside the apply loops: task 2 would get its
   // reciprocal link saved before the update hits the bad ID and throws.
   @Test(arguments: [
+    ([2, 99], [], TaskManager.TaskError.taskNotFound(99)),
     ([], [2, 99], TaskManager.TaskError.taskNotFound(99)),
     ([2], [99], TaskManager.TaskError.taskNotFound(99)),
     ([2], [1], TaskManager.TaskError.selfReferentialDependency(1))

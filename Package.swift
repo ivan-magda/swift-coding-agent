@@ -11,7 +11,8 @@ let package = Package(
     .library(name: "Core", targets: ["Core"])
   ],
   dependencies: [
-    .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.32.0")
+    .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.32.0"),
+    .package(url: "https://github.com/apple/swift-nio.git", from: "2.100.0")
   ],
   targets: [
     .executableTarget(
@@ -22,7 +23,9 @@ let package = Package(
     .target(
       name: "Core",
       dependencies: [
-        .product(name: "AsyncHTTPClient", package: "async-http-client")
+        .product(name: "AsyncHTTPClient", package: "async-http-client"),
+        .product(name: "NIOCore", package: "swift-nio"),
+        .product(name: "NIOFoundationCompat", package: "swift-nio")
       ],
       path: "Sources/Core"
     ),

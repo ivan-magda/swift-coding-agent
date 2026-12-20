@@ -12,6 +12,8 @@ A 9-part learning series covers the build on [ivanmagda.dev](https://ivanmagda.d
 
 My other project, [Swift Claw](https://github.com/ivan-magda/swift-claw), is an always-on personal AI assistant that runs on your own machine as a single Swift binary.
 
+I also built [swift-dead-code](https://github.com/ivan-magda/swift-dead-code), which finds unused code, dependencies and assets in SwiftPM and Xcode projects.
+
 ## Why This Exists
 
 Claude Code works better than most coding agents I've used, and I think the reason is restraint. I studied its tool surface and traced its loop to isolate which design choices do the work.
